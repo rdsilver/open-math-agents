@@ -16,11 +16,14 @@ statement that the pair `(a, b)` can always be exchanged for the pair `(X n, a +
   strictly between `x` and `2 * y - x`.
 * `H2` (exchange at a limit base): if `x` is not the successor of a fusible number, the exchange holds
   when the left part `a` lies in `(X n, 2 * y - x]` and `b` lies below `x + 1 - m / 2 ^ n`.
-* `H3` (exchange beyond the limit): the exchange holds when `2 * y - x < a ≤ b`.
+* `H3` (descent below the limit): if `2 * y - x < a ≤ b`, the pair `(a, b)` can be exchanged for a pair
+  `(c, a + b - c)` of fusible numbers whose left part `c` lies in `[X n, 2 * y - x]`.
 
 `main` proves the conjecture from these: left parts `a = X k` with `k < n` are handled by induction on
-`n`, the endpoints `q = ℓ n` by `H1`, and bases `x` that are successors inherit everything `H2` would
-give from the conjecture at the predecessor base (induction on the size of the gap).
+`n`, the endpoints `q = ℓ n` by `H1`, left parts `X k` with `k > n` whose right part lies in
+`[x + 1 - m / 2 ^ n, x + 1)` by iterating the case `a = 2 * y - x`, and bases `x` that are successors
+inherit everything `H2` would give from the conjecture at the predecessor base (induction on the size
+of the gap).
 -/
 
 namespace OMA.R_FusibleNumber_conj_7_1_R1
@@ -47,14 +50,17 @@ def H2 : Prop :=
     (a + b + 1) / 2 ∈ Set.Ioo (y + 1 - (y - x) / 2 ^ n) (y + 1 - (y - x) / 2 ^ (n + 1)) →
     FusibleNumber.IsFusible (a + b - x - (2 - 1 / 2 ^ n) * (y - x))
 
-/-- Exchange beyond the limit of the successors: both parts lie above `2 * y - x`. -/
+/-- Descent below the limit of the successors: if both parts lie above `2 * y - x`, the same number
+is `c ~ (a + b - c)` for fusible numbers `c` and `a + b - c` with
+`x + (2 - 1 / 2 ^ n) * (y - x) ≤ c ≤ 2 * y - x`. -/
 def H3 : Prop :=
   ∀ (x y a b : ℚ) (n : ℕ), FusibleNumber.IsFusible x → FusibleNumber.IsFusible y → x < y →
     (∀ z, FusibleNumber.IsFusible z → z ∉ Set.Ioo x y) →
     FusibleNumber.IsFusible a → FusibleNumber.IsFusible b → |a - b| < 1 →
     2 * y - x < a → a ≤ b →
     (a + b + 1) / 2 ∈ Set.Ioo (y + 1 - (y - x) / 2 ^ n) (y + 1 - (y - x) / 2 ^ (n + 1)) →
-    FusibleNumber.IsFusible (a + b - x - (2 - 1 / 2 ^ n) * (y - x))
+    ∃ c, FusibleNumber.IsFusible c ∧ x + (2 - 1 / 2 ^ n) * (y - x) ≤ c ∧ c ≤ 2 * y - x ∧
+      FusibleNumber.IsFusible (a + b - c)
 
 open FusibleNumber
 
@@ -237,7 +243,8 @@ theorem core_mid {x m : ℚ} (hx : IsFusible x) (hm0 : 0 < m) (hm : m ≤ 1 / 2)
       b + (m / 2 ^ n - m / 2 ^ (1 + j)) := by ring
   rwa [e2] at hg
 
-/-- The conjecture at one base, given the three exchange principles at that base. -/
+/-- The conjecture at one base, given the two shift principles `G`, `UL` and the descent `B` at that
+base. -/
 theorem core {x m : ℚ} (hx : IsFusible x) (hm0 : 0 < m) (hy : IsFusible (x + m))
     (hgap : ∀ z, IsFusible z → z ∉ Set.Ioo x (x + m))
     (S1 : IsFusible (x + 1 - m))
@@ -248,7 +255,7 @@ theorem core {x m : ℚ} (hx : IsFusible x) (hm0 : 0 < m) (hy : IsFusible (x + m
       b < x + 1 - m / 2 ^ n → IsFusible (b + (m / 2 ^ n - m / 2 ^ k)))
     (B : ∀ (n : ℕ) (a b : ℚ), IsFusible a → IsFusible b → |a - b| < 1 → x + 2 * m < a → a ≤ b →
       x + m + 1 - m / 2 ^ n < (a + b + 1) / 2 → (a + b + 1) / 2 < x + m + 1 - m / 2 ^ (n + 1) →
-      IsFusible (a + b - x - (2 - 1 / 2 ^ n) * m)) :
+      ∃ c, IsFusible c ∧ x + (2 - 1 / 2 ^ n) * m ≤ c ∧ c ≤ x + 2 * m ∧ IsFusible (a + b - c)) :
     ∀ (n : ℕ) (q : ℚ), IsFusible q → x + m + 1 - m / 2 ^ n ≤ q → q < x + m + 1 - m / 2 ^ (n + 1) →
       IsFusible (2 * q - 1 - x - (2 - 1 / 2 ^ n) * m) := by
   have _hy : IsFusible (x + m) := hy
@@ -310,9 +317,43 @@ theorem core {x m : ℚ} (hx : IsFusible x) (hm0 : 0 < m) (hy : IsFusible (x + m
         rw [h1]; ring
       rw [e2]
       exact G n b hb (by linarith) (by linarith)
-    · -- the left part lies beyond the limit
-      have hB := B n a b ha hb hab h1 hle (by rw [← hqe]; exact hlt) (by rw [← hqe]; exact hhi)
-      rwa [hE] at hB
+    · -- the left part lies beyond the limit: descend to a left part `c` at or below the limit
+      have hqlo : x + m + 1 - m / 2 ^ n < (a + b + 1) / 2 := by rw [← hqe]; exact hlt
+      have hqhi : (a + b + 1) / 2 < x + m + 1 - m / 2 ^ (n + 1) := by rw [← hqe]; exact hhi
+      obtain ⟨c, hc, hclo, hchi, hcb⟩ := B n a b ha hb hab h1 hle hqlo hqhi
+      rw [hE] at hclo
+      rcases eq_or_lt_of_le hchi with hceq | hclt
+      · -- `c` is the limit `x + 2 * m`
+        subst hceq
+        have e2 : a + b - x - (2 * m - m / 2 ^ n) = a + b - (x + 2 * m) + m / 2 ^ n := by ring
+        rw [e2]
+        exact G n _ hcb (by linarith) (by linarith)
+      · -- `c` is a successor `x + (2 - 1 / 2 ^ k) * m` with `n ≤ k`
+        obtain ⟨k, hk⟩ := S3 c hc (by linarith) hclt
+        rw [core_expand m k] at hk
+        subst hk
+        have hdk : 0 < m / 2 ^ k := by positivity
+        have hkn : n ≤ k := by
+          by_contra hcon
+          have h1' := core_anti hm0 (show k + 1 ≤ n by omega)
+          have h2' := core_half m k
+          linarith
+        have e2 : a + b - x - (2 * m - m / 2 ^ n) =
+            a + b - (x + (2 * m - m / 2 ^ k)) + (m / 2 ^ n - m / 2 ^ k) := by ring
+        rw [e2]
+        have hblo : x + 1 - 2 * (m / 2 ^ n) + m / 2 ^ k < a + b - (x + (2 * m - m / 2 ^ k)) := by
+          linarith
+        have hbhi : a + b - (x + (2 * m - m / 2 ^ k)) < x + 1 - m / 2 ^ n + m / 2 ^ k := by
+          linarith
+        rcases eq_or_lt_of_le hkn with hkeq | hklt
+        · have e3 : a + b - (x + (2 * m - m / 2 ^ k)) + (m / 2 ^ n - m / 2 ^ k) =
+              a + b - (x + (2 * m - m / 2 ^ k)) := by rw [hkeq]; ring
+          rw [e3]
+          exact hcb
+        · by_cases hbb : a + b - (x + (2 * m - m / 2 ^ k)) < x + 1 - m / 2 ^ n
+          · exact UL n k _ hklt hcb hblo hbb
+          · obtain ⟨j, rfl⟩ : ∃ j, k = n + j := ⟨k - n, by omega⟩
+            exact iter_up hm0 Gc n j _ hcb (not_lt.mp hbb) hbhi
 
 /- ### Where the exchange principles come from -/
 
@@ -482,10 +523,11 @@ theorem all (h1 : H1) (h2 : H2) (h3 : H3) : ∀ (N : ℕ) (x m : ℚ), IsFusible
     have B : ∀ (n : ℕ) (a b : ℚ), IsFusible a → IsFusible b → |a - b| < 1 → x + 2 * m < a →
         a ≤ b → x + m + 1 - m / 2 ^ n < (a + b + 1) / 2 →
         (a + b + 1) / 2 < x + m + 1 - m / 2 ^ (n + 1) →
-        IsFusible (a + b - x - (2 - 1 / 2 ^ n) * m) := by
+        ∃ c, IsFusible c ∧ x + (2 - 1 / 2 ^ n) * m ≤ c ∧ c ≤ x + 2 * m ∧
+          IsFusible (a + b - c) := by
       intro n a b ha hb hab ha1 hab' hq1 hq2
       have h := h3 x (x + m) a b n hx hy hlt hgap ha hb hab (by linarith) hab'
-      rw [e3] at h
+      rw [e3, e2] at h
       exact h ⟨hq1, hq2⟩
     have prov : (∀ (n : ℕ) (w : ℚ), IsFusible w → x + 1 - 2 * (m / 2 ^ n) < w →
         w < x + 1 - m / 2 ^ n → IsFusible (w + m / 2 ^ n)) ∧
