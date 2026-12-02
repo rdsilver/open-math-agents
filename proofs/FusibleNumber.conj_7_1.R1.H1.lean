@@ -1,17 +1,18 @@
 import OMAReductions.R_FusibleNumber_conj_7_1_R1
 
 /-!
-# Step H1 of the reduction `FusibleNumber.conj_7_1.R1`: the successors of a fusible number
+# Step H1 of the reduction `FusibleNumber.conj_7_1.R1`: the reflection of the successor
 
-For consecutive fusible numbers `x < y` this file proves the structure used by the reduction of
-Conjecture 7.1 of Erickson, Nivasch, Xu, *Fusible numbers and Peano Arithmetic* (arXiv 2003.14342):
-`2 * x + 1 - y`, `2 * y - x` and every `x + (2 - 1 / 2 ^ k) * (y - x)` are fusible, and the latter are
-the only fusible numbers strictly between `x` and `2 * y - x`.
+For consecutive fusible numbers `x < y` the number `2 * x + 1 - y` is fusible. It is the first part of
+`FusibleAux.H1_statement`, which describes all the successors of `x`: `2 * x + 1 - y`, `2 * y - x` and
+every `x + (2 - 1 / 2 ^ k) * (y - x)` are fusible, and the latter are the only fusible numbers strictly
+between `x` and `2 * y - x`. The hypothesis `0 < x` of the step is not needed.
 
-The proof formalises Section 2 of the paper with a height-indexed predicate `Fus h z` (`z` has a
-representation tree of height exactly `h`): Lemma 2.8 (`Fus.fwd`), Lemma 2.9 (`Fus.back`), Lemma 2.12
-(`no_fus_gap`, `max_succ`), Corollary 2.13 (`chain`, `classify`), together with the reflection
-`Fus.shift` (`z + 1 - 2⁻⁽ʰ⁺¹⁾` is fusible) and `Fus.top` (`z + 2⁻ʰ` is fusible).
+The proof formalises Section 2 of Erickson, Nivasch, Xu, *Fusible numbers and Peano Arithmetic*
+(arXiv 2003.14342) with a height-indexed predicate `Fus h z` (`z` has a representation tree of height
+exactly `h`): Lemma 2.8 (`Fus.fwd`), Lemma 2.9 (`Fus.back`), Lemma 2.12 (`no_fus_gap`, `max_succ`),
+Corollary 2.13 (`chain`, `classify`), together with the reflection `Fus.shift` (`z + 1 - 2⁻⁽ʰ⁺¹⁾` is
+fusible) and `Fus.top` (`z + 2⁻ʰ` is fusible).
 -/
 
 namespace FusibleAux
@@ -428,4 +429,4 @@ theorem H1_statement : ∀ x y : ℚ, IsFusible x → IsFusible y → x < y →
 end FusibleAux
 
 theorem OMA.solution : OMA.R_FusibleNumber_conj_7_1_R1.H1 :=
-  FusibleAux.H1_statement
+  fun x y _ lt fus_x fus_y nmem => (FusibleAux.H1_statement x y fus_x fus_y lt nmem).1
